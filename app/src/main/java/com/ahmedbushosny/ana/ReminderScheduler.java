@@ -27,13 +27,11 @@ final class ReminderScheduler {
     static final String KIND_MORNING = "morning";
     static final String KIND_AFTER_WORK = "afterWork";
     static final String KIND_NIGHT = "night";
-    static final String KIND_HABIT = "habit";
 
     private static final String PREFS = "ana";
     private static final String KEY_MORNING = "time_morning";
     private static final String KEY_AFTER_WORK = "time_after_work";
     private static final String KEY_NIGHT = "time_night";
-    private static final String KEY_HABIT = "time_habit";
     private static final String KEY_PROGRESS_DATE = "progress_date";
     private static final String KEY_PROGRESS_DONE = "progress_done";
     private static final String KEY_PROGRESS_TOTAL = "progress_total";
@@ -45,7 +43,7 @@ final class ReminderScheduler {
         return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    /** Accepts {"morning":"08:00","afterWork":"18:00","night":"22:00","habit":""} */
+    /** Accepts {"morning":"08:00","afterWork":"18:00","night":"22:00"} */
     static void saveRemindersJson(Context c, String json) {
         try {
             JSONObject o = new JSONObject(json == null ? "{}" : json);
@@ -53,7 +51,6 @@ final class ReminderScheduler {
                     .putString(KEY_MORNING, clean(o.optString("morning", "")))
                     .putString(KEY_AFTER_WORK, clean(o.optString("afterWork", "")))
                     .putString(KEY_NIGHT, clean(o.optString("night", "")))
-                    .putString(KEY_HABIT, clean(o.optString("habit", "")))
                     .apply();
         } catch (Exception ignored) {
         }
@@ -78,17 +75,13 @@ final class ReminderScheduler {
         if (KIND_NIGHT.equals(kind)) {
             return p.getString(KEY_NIGHT, "");
         }
-        if (KIND_HABIT.equals(kind)) {
-            return p.getString(KEY_HABIT, "");
-        }
         return "";
     }
 
     static boolean hasAny(Context c) {
         return !timeFor(c, KIND_MORNING).isEmpty()
                 || !timeFor(c, KIND_AFTER_WORK).isEmpty()
-                || !timeFor(c, KIND_NIGHT).isEmpty()
-                || !timeFor(c, KIND_HABIT).isEmpty();
+                || !timeFor(c, KIND_NIGHT).isEmpty();
     }
 
     static void saveProgress(Context c, String date, int done, int total) {
@@ -99,7 +92,11 @@ final class ReminderScheduler {
                 .apply();
     }
 
-    /** Habits ticked today, as last reported by the page. 0 if the app was not used today. */
+    /**
+     * Habits ticked today, as last reported by the page. Not used by 1.1's
+     * notifications; it is the read side of the hook an evening "habits still
+     * open" nudge would need.
+     */
     static int doneToday(Context c) {
         SharedPreferences p = prefs(c);
         if (!todayKey().equals(p.getString(KEY_PROGRESS_DATE, ""))) {
@@ -121,7 +118,6 @@ final class ReminderScheduler {
         schedule(c, KIND_MORNING);
         schedule(c, KIND_AFTER_WORK);
         schedule(c, KIND_NIGHT);
-        schedule(c, KIND_HABIT);
     }
 
     private static int requestCode(String kind) {
@@ -131,10 +127,7 @@ final class ReminderScheduler {
         if (KIND_AFTER_WORK.equals(kind)) {
             return 2;
         }
-        if (KIND_NIGHT.equals(kind)) {
-            return 3;
-        }
-        return 4;
+        return 3;
     }
 
     private static PendingIntent alarmIntent(Context c, String kind) {
@@ -199,26 +192,7 @@ final class ReminderScheduler {
         } else if (KIND_AFTER_WORK.equals(kind)) {
             Notifier.show(c, 1002, Notifier.TITLE, Notifier.AFTER_WORK, "home");
         } else if (KIND_NIGHT.equals(kind)) {
-            StringBuilder body = new StringBuilder(Notifier.NIGHT);
-            String screen = "me";
-            if (Calendar.getInstance().get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY) {
-                body.append("\n").append(Notifier.FRIDAY_REVIEW);
-                screen = "review";
-            }
-            if (doneToday(c) == 0) {
-                body.append("\n").append(Notifier.NIGHT_EMPTY);
-            }
-            Notifier.show(c, 1003, Notifier.TITLE, body.toString(), screen);
-        } else if (KIND_HABIT.equals(kind)) {
-            int done = doneToday(c);
-            int total = totalHabits(c);
-            if (done == 0) {
-                Notifier.show(c, 1004, Notifier.TITLE, Notifier.HABIT_ZERO, "home");
-            } else if (done < total) {
-                Notifier.show(c, 1004, Notifier.TITLE,
-                        String.format(Locale.getDefault(), Notifier.HABIT_SOME, done, total),
-                        "home");
-            }
+            Notifier.show(c, 1003, Notifier.TITLE, Notifier.NIGHT, "me");
         }
         schedule(c, kind);
     }

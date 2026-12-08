@@ -20,12 +20,6 @@ final class Notifier {
     static final String AFTER_WORK = "انتهى وقت الشغل. خُد نفس، وادي لنفسك حقها في الراحة.";
     static final String NIGHT = "قبل النوم، سامح نفسك على اللي ما اكتملش. بكرة فرصة جديدة.";
 
-    // Added in 1.1.
-    static final String FRIDAY_REVIEW = "النهارده الجمعة. خد ٥ دقايق لمراجعة الأسبوع، ولو سطر واحد.";
-    static final String NIGHT_EMPTY = "ولو النهارده عدّى من غير خطوة، مفيش لوم. اختار خطوة واحدة صغيرة قبل النوم.";
-    static final String HABIT_ZERO = "لسه محددتش خطوة النهارده. خطوة واحدة صغيرة كفاية.";
-    static final String HABIT_SOME = "خلّصت %1$d من %2$d. فاضل خطوة أو اتنين لو تقدر.";
-
     private Notifier() {
     }
 

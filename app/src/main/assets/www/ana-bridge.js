@@ -48,16 +48,13 @@
       paintStatus();
     };
 
-    function habitTimeEl() { return document.getElementById("habitTime"); }
-
     function readReminders() {
       var r = {};
       try { r = JSON.parse(localStorage.getItem("ana-reminders") || "{}"); } catch (e) { r = {}; }
       return {
         morning: r.morningTime || "",
         afterWork: r.afterWorkTime || "",
-        night: r.nightTime || "",
-        habit: localStorage.getItem("ana-habitTime") || ""
+        night: r.nightTime || ""
       };
     }
 
@@ -90,11 +87,6 @@
       }
     }
 
-    function persistHabitTime() {
-      var el = habitTimeEl();
-      if (el) { try { localStorage.setItem("ana-habitTime", el.value || ""); } catch (e) {} }
-    }
-
     function wrap(name, after) {
       var orig = window[name];
       if (typeof orig !== "function") { return; }
@@ -112,12 +104,7 @@
     }
 
     document.addEventListener("DOMContentLoaded", function () {
-      var ht = habitTimeEl();
-      if (ht) {
-        try { ht.value = localStorage.getItem("ana-habitTime") || ""; } catch (e) {}
-        ht.addEventListener("change", function () { persistHabitTime(); syncReminders(); });
-      }
-      wrap("saveReminders", function () { persistHabitTime(); syncReminders(); paintStatus(); });
+      wrap("saveReminders", function () { syncReminders(); paintStatus(); });
       wrap("enableNotifications", function () { syncReminders(); paintStatus(); });
       wrap("renderTasks", syncProgress);
       syncReminders();
