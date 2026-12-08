@@ -65,7 +65,9 @@
         ("0" + d.getDate()).slice(-2);
     }
 
-    function syncReminders() { call("setReminders", JSON.stringify(readReminders())); }
+    function syncReminders(userAction) {
+      call("setReminders", JSON.stringify(readReminders()), userAction === true);
+    }
 
     function syncProgress() {
       var key = "ana-checks-" + todayKey();
@@ -104,7 +106,7 @@
     }
 
     document.addEventListener("DOMContentLoaded", function () {
-      wrap("saveReminders", function () { syncReminders(); paintStatus(); });
+      wrap("saveReminders", function () { syncReminders(true); paintStatus(); });
       wrap("enableNotifications", function () { syncReminders(); paintStatus(); });
       wrap("renderTasks", syncProgress);
       syncReminders();

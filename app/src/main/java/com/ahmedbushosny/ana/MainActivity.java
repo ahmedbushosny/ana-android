@@ -61,6 +61,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private boolean pageReady;
     private String pendingScreen;
+    private static final String PREF_EXACT_ASKED = "exact_alarm_asked";
     private boolean exactAlarmPromptShown;
 
     @Override
@@ -244,13 +245,15 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void setReminders(final String json) {
+        public void setReminders(final String json, final boolean userAction) {
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
                     ReminderScheduler.saveRemindersJson(MainActivity.this, json);
                     ReminderScheduler.syncAll(MainActivity.this);
-                    if (ReminderScheduler.hasAny(MainActivity.this)) {
+                    // Only explain the exact-alarm grant when the user actually saved
+                    // a time, and only once per install.
+                    if (userAction && ReminderScheduler.hasAny(MainActivity.this)) {
                         maybeExplainExactAlarms();
                     }
                 }
@@ -304,7 +307,11 @@ public class MainActivity extends Activity {
         if (ReminderScheduler.canScheduleExact(this)) {
             return;
         }
+        if (getSharedPreferences("ana", MODE_PRIVATE).getBoolean(PREF_EXACT_ASKED, false)) {
+            return;
+        }
         exactAlarmPromptShown = true;
+        getSharedPreferences("ana", MODE_PRIVATE).edit().putBoolean(PREF_EXACT_ASKED, true).apply();
         new AlertDialog.Builder(this)
                 .setTitle("عشان التذكير يوصلك في وقته")
                 .setMessage("أندرويد محتاج إذن \"التنبيهات والتذكيرات\" عشان التذكير يوصلك في الميعاد اللي اختارته بالظبط.\n\n"
