@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e9eee5">
+<meta name="description" content="ANA — رفيقك الهادئ لتنظيم الحياة بدون جلد ذات">
+<link rel="manifest" href="manifest.webmanifest">
+<title>ANA | أنا</title>
+<style>
+:root{--bg:#f5f4ee;--paper:#fffefa;--ink:#26352f;--muted:#78847b;--sage:#dce6d9;--sage2:#a9bca8;--deep:#526b5b;--sand:#eee6d8;--line:#e8e8df;--rose:#eadbd5;--shadow:0 12px 34px rgba(49,67,55,.07)}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.55}
+button,input,textarea{font:inherit} button{cursor:pointer}
+.app{max-width:760px;margin:auto;padding:env(safe-area-inset-top) 17px calc(92px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;padding:22px 2px 16px}
+.brand{font-size:24px;letter-spacing:3px;font-weight:750;color:var(--deep)} .brand small{display:block;font-size:10px;letter-spacing:2px;color:var(--muted);font-weight:500}
+.date{font-size:12px;color:var(--muted);text-align:left}
+h1{font-size:25px;line-height:1.35;margin:8px 0 5px;font-weight:700} h2{font-size:17px;margin:0 0 12px} p{margin:0}
+.sub{color:var(--muted);font-size:13px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:17px;margin:13px 0;box-shadow:var(--shadow)}
+.hero{background:linear-gradient(135deg,#e5ece1,#f2eee3);border:0;padding:22px}
+.hero .quote{font-size:17px;font-weight:600;line-height:1.8;margin-top:8px}
+.eyebrow{font-size:11px;color:var(--deep);font-weight:700;letter-spacing:.4px}
+.progress{height:7px;background:#e9ece5;border-radius:10px;overflow:hidden;margin:13px 0 7px}.progress span{display:block;height:100%;background:var(--deep);width:0%;border-radius:10px;transition:.2s}
+.stats{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.area{border:1px solid var(--line);border-radius:17px;padding:13px;background:#fffefa;min-height:105px}
+.area .emoji{font-size:21px}.area strong{display:block;font-size:13px;margin:5px 0 2px}.area small{font-size:11px;color:var(--muted)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.habit{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}.habit:last-child{border:0}
+.tick{width:27px;height:27px;border:1.5px solid #b8c5b7;border-radius:9px;background:white;color:white;flex:none}.tick.done{background:var(--deep);border-color:var(--deep)}.habit span{font-size:14px}.habit.done span{text-decoration:line-through;color:#9aa49b}
+.btn{border:0;border-radius:13px;background:var(--deep);color:white;padding:11px 15px;font-weight:650;font-size:13px}
+.btn.secondary{background:var(--sage);color:var(--ink)}.btn.ghost{background:transparent;color:var(--deep);border:1px solid var(--line)}
+textarea,input[type=time]{width:100%;border:1px solid var(--line);border-radius:13px;background:#fffefa;padding:12px;color:var(--ink);outline:none}
+textarea{min-height:95px;resize:vertical}
+label{font-size:12px;color:var(--muted);display:block;margin:10px 0 6px}
+.nav{position:fixed;bottom:0;left:0;right:0;background:rgba(255,254,250,.96);backdrop-filter:blur(14px);border-top:1px solid var(--line);display:flex;justify-content:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:5}
+.navin{width:min(760px,100%);display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.nav button{border:0;background:transparent;color:var(--muted);font-size:11px;padding:7px 2px;border-radius:12px}.nav button.active{background:var(--sage);color:var(--deep);font-weight:700}.nav b{display:block;font-size:18px;font-weight:500}
+.screen{display:none}.screen.active{display:block}
+.pill{background:var(--sand);color:#766b5b;border-radius:30px;padding:5px 10px;font-size:11px}
+.message{background:#f2eee5;border-radius:16px;padding:14px;font-size:14px;line-height:1.9}
+.small-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+footer{text-align:center;color:#9aa39a;font-size:10px;padding:15px}
+input[type=checkbox]{accent-color:var(--deep);width:18px;height:18px}
+@media(min-width:600px){.grid{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div class="brand">ANA<small>رفيقك الهادئ</small></div><div class="date" id="today"></div></header>
+
+<main id="home" class="screen active">
+  <section class="hero card">
+    <div class="eyebrow">مساحة آمنة ليومك</div>
+    <h1>أهلًا بيك.<br>خد يومك خطوة خطوة.</h1>
+    <div class="quote" id="dailyQuote">مش مطلوب منك تعمل كل حاجة النهارده. خطوة صغيرة كفاية.</div>
+    <div class="small-actions"><button class="btn secondary" onclick="newQuote()">رسالة تانية</button><span class="pill">بدون ضغط • بدون جلد ذات</span></div>
+  </section>
+  <section class="card">
+    <div class="row"><h2>تقدّمك النهارده</h2><span class="sub" id="progressText">0 من 7</span></div>
+    <div class="progress"><span id="progressBar"></span></div>
+    <div class="stats"><span>كل خطوة محسوبة</span><span id="progressPct">0%</span></div>
+  </section>
+  <section class="card">
+    <h2>جوانب حياتك السبعة</h2>
+    <div class="grid">
+      <div class="area"><div class="emoji">🕌</div><strong>الجانب الديني</strong><small>صلة وطمأنينة</small></div>
+      <div class="area"><div class="emoji">🌿</div><strong>الصحة</strong><small>اهتمام بجسمك</small></div>
+      <div class="area"><div class="emoji">👨‍👧‍👦</div><strong>الأسرة</strong><small>حضور واهتمام</small></div>
+      <div class="area"><div class="emoji">💼</div><strong>العمل</strong><small>أولويات واضحة</small></div>
+      <div class="area"><div class="emoji">⏳</div><strong>الوقت العام</strong><small>مساحة وتنظيم</small></div>
+      <div class="area"><div class="emoji">☕</div><strong>وقتك الخاص</strong><small>وقت لك أنت</small></div>
+      <div class="area"><div class="emoji">🤝</div><strong>الأصدقاء</strong><small>صلة ومودة</small></div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="row"><h2>خطوات صغيرة لليوم</h2><span class="pill">اختار اللي تقدر عليه</span></div>
+    <div id="habits"></div>
+    <p class="sub" style="margin-top:8px">مش لازم تكمّلها كلها. حتى خطوة واحدة بداية تستحق التقدير.</p>
+  </section>
+</main>
+
+<section id="me" class="screen">
+  <h1>مساحة أنا</h1><p class="sub">اكتب من غير ترتيب. دي مساحة ليك، مش امتحان.</p>
+  <div class="card">
+    <label>أنا حاسس بإيه دلوقتي؟</label><textarea id="feeling" placeholder="اكتب اللي جواك..."></textarea>
+    <label>إيه اللي محتاج أكون أحنّ على نفسي فيه؟</label><textarea id="kindness" placeholder="مش لازم يكون كلام كبير..."></textarea>
+    <label>حاجة واحدة كويسة حصلت النهارده</label><textarea id="good" placeholder="حتى لو حاجة بسيطة جدًا..."></textarea>
+    <div class="small-actions"><button class="btn" onclick="saveJournal()">احفظ لنفسي</button><span class="sub" id="saved"></span></div>
+  </div>
+  <div class="message">افتكر: أنت مش مطالب تثبت قيمتك بالإنجاز. قيمتك موجودة حتى في الأيام الهادية.</div>
+</section>
+
+<section id="reminders" class="screen">
+  <h1>تذكيرات بلطف</h1><p class="sub">اختار مواعيد تناسب يومك. الإشعارات التجريبية تعمل أثناء فتح التطبيق.</p>
+  <div class="card">
+    <label>رسالة بداية اليوم</label><input type="time" id="morningTime" value="08:00">
+    <label>فاصل بعد الشغل</label><input type="time" id="afterWorkTime" value="18:00">
+    <label>رسالة قبل النوم</label><input type="time" id="nightTime" value="22:00">
+    <div class="small-actions"><button class="btn" onclick="saveReminders()">حفظ المواعيد</button><button class="btn secondary" onclick="enableNotifications()">تفعيل الإشعارات</button></div>
+    <p class="sub" id="notifyStatus" style="margin-top:10px">لم يتم تفعيل الإشعارات بعد.</p>
+  </div>
+  <div class="message"><b>معلومة مهمة:</b> النسخة الحالية نموذج أولي يعمل على جهازك ويحفظ بياناته محليًا. التذكير أثناء إغلاق التطبيق بالكامل يحتاج لاحقًا إعداد إشعارات خلفية موثوقة وخدمة إرسال.</div>
+</section>
+
+<section id="review" class="screen">
+  <h1>مراجعة الأسبوع</h1><p class="sub">مش بنقيّمك. بنفهم إيه اللي بيساعدك.</p>
+  <div class="card">
+    <label>إيه اللي مشي كويس الأسبوع ده؟</label><textarea id="weekGood"></textarea>
+    <label>إيه اللي كان تقيل أو استنزف طاقتي؟</label><textarea id="weekHard"></textarea>
+    <label>إيه اللي أقدر أأجله أو أخففه؟</label><textarea id="weekLater"></textarea>
+    <label>خطوة صغيرة أحب أبدأ بيها الأسبوع الجاي</label><textarea id="weekNext"></textarea>
+    <button class="btn" style="margin-top:12px" onclick="saveReview()">احفظ المراجعة</button>
+    <p class="sub" id="reviewSaved" style="margin-top:8px"></p>
+  </div>
+  <div class="message">لو الأسبوع ما مشيش زي ما كنت متخيل، ده مش فشل. دي معلومة تساعدنا نخفف ونعدّل.</div>
+</section>
+<footer>ANA • خطوة صغيرة تكفي</footer>
+</div>
+
+<nav class="nav"><div class="navin">
+<button class="active" data-screen="home" onclick="go('home',this)"><b>⌂</b>الرئيسية</button>
+<button data-screen="me" onclick="go('me',this)"><b>♡</b>مساحة أنا</button>
+<button data-screen="reminders" onclick="go('reminders',this)"><b>◷</b>التذكيرات</button>
+<button data-screen="review" onclick="go('review',this)"><b>✧</b>مراجعة الأسبوع</button>
+</div></nav>
+<script>
+const tasks=[
+ ["🕌","5 دقائق قرآن أو أذكار"],["🌿","10 دقائق مشي أو حركة خفيفة"],["👨‍👧‍👦","تواصل باهتمام مع الأولاد"],["💼","تحديد أهم 3 أولويات للعمل"],["⏳","5 دقائق لترتيب بكرة"],["☕","15 دقيقة لنفسي بدون موبايل"],["🤝","رسالة أو مكالمة لصديق"]
+];
+const quotes=[
+"مش مطلوب منك تعمل كل حاجة النهارده. خطوة صغيرة كفاية.",
+"الراحة مش كسل. أنت محتاج تشحن طاقتك، وده حقك.",
+"مش هتحاسب نفسك على اللي فات. نبدأ من اللحظة دي.",
+"قيمتك مش مرتبطة بكمية اللي أنجزته النهارده.",
+"خليك صاحب نفسك، مش القاضي عليها.",
+"التقدم الهادئ أحسن من حماس يستهلكك.",
+"لو عملت حاجة واحدة لنفسك النهارده، فهي تستحق التقدير."
+];
+const todayKey=new Date().toISOString().slice(0,10);
+let checks=JSON.parse(localStorage.getItem("ana-checks-"+todayKey)||"[]");
+function go(id,btn){document.querySelectorAll(".screen").forEach(x=>x.classList.remove("active"));document.getElementById(id).classList.add("active");document.querySelectorAll(".nav button").forEach(x=>x.classList.remove("active"));btn.classList.add("active")}
+function renderTasks(){const el=document.getElementById("habits");el.innerHTML="";tasks.forEach((t,i)=>{let d=document.createElement("div");d.className="habit"+(checks.includes(i)?" done":"");d.innerHTML=`<button class="tick ${checks.includes(i)?"done":""}" aria-label="تحديد الإنجاز">${checks.includes(i)?"✓":""}</button><span>${t[0]} ${t[1]}</span>`;d.querySelector("button").onclick=()=>{checks=checks.includes(i)?checks.filter(x=>x!==i):[...checks,i];localStorage.setItem("ana-checks-"+todayKey,JSON.stringify(checks));renderTasks()};el.appendChild(d)});let n=checks.length;document.getElementById("progressText").textContent=n+" من 7";document.getElementById("progressPct").textContent=Math.round(n/7*100)+"%";document.getElementById("progressBar").style.width=(n/7*100)+"%"}
+function newQuote(){document.getElementById("dailyQuote").textContent=quotes[Math.floor(Math.random()*quotes.length)]}
+function saveJournal(){["feeling","kindness","good"].forEach(id=>localStorage.setItem("ana-"+id,document.getElementById(id).value));document.getElementById("saved").textContent="اتحفظت كتابتك على جهازك"}
+function saveReview(){["weekGood","weekHard","weekLater","weekNext"].forEach(id=>localStorage.setItem("ana-"+id,document.getElementById(id).value));document.getElementById("reviewSaved").textContent="تم حفظ المراجعة على جهازك"}
+function loadFields(){["feeling","kindness","good","weekGood","weekHard","weekLater","weekNext"].forEach(id=>document.getElementById(id).value=localStorage.getItem("ana-"+id)||"");let r=JSON.parse(localStorage.getItem("ana-reminders")||"{}");if(r.morningTime)morningTime.value=r.morningTime;if(r.afterWorkTime)afterWorkTime.value=r.afterWorkTime;if(r.nightTime)nightTime.value=r.nightTime}
+function saveReminders(){localStorage.setItem("ana-reminders",JSON.stringify({morningTime:morningTime.value,afterWorkTime:afterWorkTime.value,nightTime:nightTime.value}));document.getElementById("notifyStatus").textContent="تم حفظ المواعيد على جهازك. فعّل الإشعارات للسماح بالتنبيه أثناء استخدام التطبيق."}
+async function enableNotifications(){if(!("Notification" in window)){notifyStatus.textContent="المتصفح لا يدعم الإشعارات.";return}let p=await Notification.requestPermission();notifyStatus.textContent=p==="granted"?"تم السماح بالإشعارات. التذكيرات التجريبية تعمل أثناء فتح التطبيق.":"لم يتم منح إذن الإشعارات."}
+function checkReminder(){if(!("Notification" in window)||Notification.permission!=="granted")return;let r=JSON.parse(localStorage.getItem("ana-reminders")||"{}");let now=new Date(),hm=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0"),key="ana-fired-"+todayKey+"-"+hm;if(localStorage.getItem(key))return;let messages={"morningTime":"صباح الخير. ابدأ بهدوء، وخطوة واحدة كفاية.","afterWorkTime":"انتهى وقت الشغل. خُد نفس، وادي لنفسك حقها في الراحة.","nightTime":"قبل النوم، سامح نفسك على اللي ما اكتملش. بكرة فرصة جديدة."};for(let k in messages){if(r[k]===hm){new Notification("ANA | أنا",{body:messages[k],icon:"icon.svg"});localStorage.setItem(key,"1")}}}
+const d=new Date();document.getElementById("today").textContent=d.toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long"});renderTasks();loadFields();setInterval(checkReminder,20000);
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body></html>

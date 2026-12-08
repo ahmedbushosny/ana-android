@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/ana_bg</item>
+        <item name="android:statusBarColor">#E9EEE5</item>
+        <item name="android:navigationBarColor">#FFFEFA</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>
