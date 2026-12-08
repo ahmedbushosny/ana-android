@@ -2,15 +2,14 @@ package com.ahmedbushosny.ana;
 
 import android.Manifest;
 import android.app.Activity;
-import android.app.Notification;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
-import android.app.PendingIntent;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -33,12 +32,16 @@ import java.util.Map;
  * shouldInterceptRequest, so localStorage lives on a normal web origin and
  * survives app restarts. No INTERNET permission is declared, so nothing can
  * leave the device even by accident.
+ *
+ * Since 1.1 the page's reminder times are handed to ReminderScheduler, which
+ * keeps real alarms, so reminders fire while the app is closed.
  */
 public class MainActivity extends Activity {
 
+    static final String EXTRA_SCREEN = "screen";
+
     private static final String HOST = "ana.local";
     private static final String START_URL = "https://" + HOST + "/index.html";
-    private static final String CHANNEL_ID = "ana-reminders";
     private static final int NOTIF_PERMISSION_REQUEST = 1001;
 
     private static final Map<String, String> MIME = new HashMap<String, String>();
@@ -56,11 +59,14 @@ public class MainActivity extends Activity {
     }
 
     private WebView web;
+    private boolean pageReady;
+    private String pendingScreen;
+    private boolean exactAlarmPromptShown;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        createChannel();
+        Notifier.ensureChannel(this);
 
         web = new WebView(this);
         WebSettings s = web.getSettings();
@@ -81,7 +87,26 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "ANA");
         web.setWebViewClient(new LocalClient());
         setContentView(web);
+
+        readScreenIntent(getIntent());
         web.loadUrl(START_URL);
+        ReminderScheduler.syncAll(this);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        readScreenIntent(intent);
+        applyPendingScreen();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Re-arm on every resume: the exact-alarm grant may have changed while
+        // the user was in Settings.
+        ReminderScheduler.syncAll(this);
     }
 
     @Override
@@ -93,7 +118,36 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
-    /** Serves assets/www over https://ana.local/ and injects the notification shim. */
+    private void readScreenIntent(Intent intent) {
+        if (intent == null) {
+            return;
+        }
+        String screen = intent.getStringExtra(EXTRA_SCREEN);
+        if (screen != null) {
+            pendingScreen = screen;
+            intent.removeExtra(EXTRA_SCREEN);
+        }
+    }
+
+    /** Tells the page which screen the tapped notification belongs to. */
+    private void applyPendingScreen() {
+        if (!pageReady || pendingScreen == null || web == null) {
+            return;
+        }
+        String screen = pendingScreen;
+        pendingScreen = null;
+        if (!isKnownScreen(screen)) {
+            return;
+        }
+        web.evaluateJavascript("window.anaOpenScreen&&anaOpenScreen('" + screen + "')", null);
+    }
+
+    private static boolean isKnownScreen(String id) {
+        return "home".equals(id) || "me".equals(id)
+                || "reminders".equals(id) || "review".equals(id);
+    }
+
+    /** Serves assets/www over https://ana.local/ and injects the bridge script. */
     private class LocalClient extends WebViewClient {
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
@@ -120,6 +174,12 @@ public class MainActivity extends Activity {
                 return blocked();
             }
         }
+
+        @Override
+        public void onPageFinished(WebView view, String url) {
+            pageReady = true;
+            applyPendingScreen();
+        }
     }
 
     private static WebResourceResponse blocked() {
@@ -140,7 +200,7 @@ public class MainActivity extends Activity {
         return mime != null ? mime : "application/octet-stream";
     }
 
-    /** Adds the notification bridge script as the first thing in <head>. */
+    /** Adds the bridge script as the first thing in <head>. */
     private static InputStream injectBridge(InputStream in) throws IOException {
         ByteArrayOutputStream buf = new ByteArrayOutputStream();
         byte[] chunk = new byte[8192];
@@ -161,9 +221,11 @@ public class MainActivity extends Activity {
 
     /** The object the page sees as window.ANA. */
     private class Bridge {
+
         @JavascriptInterface
         public void notify(String title, String body) {
-            postNotification(title, body);
+            Notifier.show(MainActivity.this, (int) (System.currentTimeMillis() & 0x7fffffff),
+                    title, body, null);
         }
 
         @JavascriptInterface
@@ -175,6 +237,30 @@ public class MainActivity extends Activity {
                 }
             });
         }
+
+        @JavascriptInterface
+        public String permissionState() {
+            return Notifier.permissionState(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void setReminders(final String json) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    ReminderScheduler.saveRemindersJson(MainActivity.this, json);
+                    ReminderScheduler.syncAll(MainActivity.this);
+                    if (ReminderScheduler.hasAny(MainActivity.this)) {
+                        maybeExplainExactAlarms();
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void setProgress(String date, int done, int total) {
+            ReminderScheduler.saveProgress(MainActivity.this, date, done, total);
+        }
     }
 
     private void askForNotificationPermission() {
@@ -183,46 +269,58 @@ public class MainActivity extends Activity {
                 != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},
                     NOTIF_PERMISSION_REQUEST);
+            return;
+        }
+        // Nothing to ask: tell the page straight away so its status line settles.
+        notifyPageOfPermission();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == NOTIF_PERMISSION_REQUEST) {
+            notifyPageOfPermission();
         }
     }
 
-    private void createChannel() {
-        NotificationManager nm =
-                (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        if (nm == null) {
+    private void notifyPageOfPermission() {
+        if (web == null) {
             return;
         }
-        NotificationChannel channel = new NotificationChannel(
-                CHANNEL_ID, "تذكيرات ANA", NotificationManager.IMPORTANCE_DEFAULT);
-        channel.setDescription("تذكيرات الصباح وبعد الشغل وقبل النوم");
-        nm.createNotificationChannel(channel);
+        String state = Notifier.permissionState(this);
+        web.evaluateJavascript(
+                "window.__anaOnPermission&&window.__anaOnPermission('" + state + "')", null);
     }
 
-    private void postNotification(String title, String body) {
-        NotificationManager nm =
-                (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        if (nm == null) {
+    /**
+     * Android 12+ needs a separate grant ("Alarms &amp; reminders") for exact alarms.
+     * Explain it in Arabic the first time reminders are saved, and keep working
+     * with an inexact alarm if it is declined.
+     */
+    private void maybeExplainExactAlarms() {
+        if (Build.VERSION.SDK_INT < 31 || exactAlarmPromptShown) {
             return;
         }
-        if (Build.VERSION.SDK_INT >= 33
-                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED) {
+        if (ReminderScheduler.canScheduleExact(this)) {
             return;
         }
-        Intent open = new Intent(this, MainActivity.class);
-        open.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        PendingIntent pending = PendingIntent.getActivity(this, 0, open,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
-        Notification n = new Notification.Builder(this, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_stat_ana)
-                .setContentTitle(title == null ? "ANA" : title)
-                .setContentText(body == null ? "" : body)
-                .setStyle(new Notification.BigTextStyle().bigText(body == null ? "" : body))
-                .setAutoCancel(true)
-                .setContentIntent(pending)
-                .build();
-
-        nm.notify((int) (System.currentTimeMillis() & 0x7fffffff), n);
+        exactAlarmPromptShown = true;
+        new AlertDialog.Builder(this)
+                .setTitle("عشان التذكير يوصلك في وقته")
+                .setMessage("أندرويد محتاج إذن \"التنبيهات والتذكيرات\" عشان التذكير يوصلك في الميعاد اللي اختارته بالظبط.\n\n"
+                        + "لو رفضت، التذكيرات هتفضل شغالة بس ممكن تتأخر شوية.")
+                .setPositiveButton("افتح الإعدادات", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        try {
+                            startActivity(new Intent(
+                                    Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                    Uri.parse("package:" + getPackageName())));
+                        } catch (Exception ignored) {
+                        }
+                    }
+                })
+                .setNegativeButton("مش دلوقتي", null)
+                .show();
     }
 }

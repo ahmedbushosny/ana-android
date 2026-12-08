@@ -7,29 +7,41 @@
 - البيانات (`localStorage`) تبقى على الجهاز بعد إغلاق التطبيق.
 - الواجهة عربية RTL، والاسم والأيقونة على الشاشة الرئيسية باسم ANA.
 
+## التذكيرات (منذ 1.1)
+
+- المواعيد اللي بتختارها في صفحة «التذكيرات» بتتجدول جوه النظام بـ `AlarmManager`، فالتنبيه بيوصلك حتى لو التطبيق مقفول.
+- تنبيه دقيق (exact) لو إذن «التنبيهات والتذكيرات» متاح؛ لو مرفوض، التنبيه بيشتغل بس ممكن يتأخر.
+- بعد إعادة تشغيل الموبايل أو تحديث التطبيق، المواعيد بتترجع تتظبط لوحدها.
+- الضغط على التنبيه بيفتح الشاشة المناسبة.
+- إضافات 1.1: تذكير عادات بوقت تختاره، سطر مراجعة الأسبوع ليلة الجمعة، وتنبيه لطيف لو اليوم عدّى من غير أي خطوة.
+
 ## البناء
 
 كل بناء على `main` يبني APK ويضعه في صفحة Releases (workflow: `.github/workflows/android.yml`).
 
+التوقيع: مفتاح release محفوظ في GitHub Actions secrets (`ANA_KEYSTORE_B64`, `ANA_KEYSTORE_PASSWORD`, `ANA_KEY_ALIAS`). لو الأسرار دي مش موجودة، البناء بيرجع لـ debug تلقائيًا.
+
 محليًا:
 
 ```
-gradle assembleDebug
-# الناتج: app/build/outputs/apk/debug/app-debug.apk
+gradle assembleRelease   # الناتج: app/build/outputs/apk/release/app-release.apk
 ```
 
 ## التثبيت
 
-1. نزّل `ANA-1.0-debug.apk` من صفحة Releases.
-2. افتح الملف على الموبايل واسمح بـ "تثبيت تطبيقات من مصادر غير معروفة" لمرة واحدة.
-3. لو ظهر تحذير Play Protect، اختر "تثبيت على أي حال".
+1. نزّل `ANA-1.1.apk` من صفحة Releases.
+2. افتح الملف على الموبايل واسمح بـ «تثبيت تطبيقات من مصادر غير معروفة» لمرة واحدة.
+3. لو ظهر تحذير Play Protect، اختر «تثبيت على أي حال».
+4. لو نسخة 1.0 متثبتة، لازم تشيلها الأول: اتوقعت بمفتاح debug مختلف، وأي بيانات فيها هتتمسح مع الإزالة.
 
 ## حدود معروفة
 
-- التذكيرات تعمل فقط أثناء تشغيل التطبيق (أو في الخلفية طالما النظام لم يوقفه). لو التطبيق مقفول، مش هيجيلك تنبيه.
-- التنبيهات الموثوقة في الخلفية تحتاج جدولة إشعارات محلية أصلية (AlarmManager/WorkManager) أو خادم Push.
+- Android 14+: إذن «التنبيهات والتذكيرات» (exact alarms) مقفول افتراضيًا؛ التطبيق بيشرح ويطلب فتحه من الإعدادات.
+- لو إذن الإشعارات مرفوض، مفيش تنبيه هيظهر خالص.
+- بعض إصدارات الموبايل (شاومي، سامسونج، هواوي…) بتحجب التطبيقات من الخلفية بشكل قوي؛ الأفضل تستثني ANA من توفير الطاقة.
 
 ## الشكل
 
-- `app/src/main/java/com/ahmedbushosny/ana/MainActivity.java` — الـ WebView، تقديم الملفات من أصل `https://ana.local`، وإشعارات النظام.
-- `app/src/main/assets/www/` — ملفات PWA كما وصلت (index.html, manifest.webmanifest, sw.js, icon.svg) + `ana-bridge.js` لوصل صفحة التذكيرات بإشعارات أندرويد.
+- `app/src/main/java/com/ahmedbushosny/ana/MainActivity.java` — الـ WebView، تقديم الملفات من أصل `https://ana.local`، والجسر مع الصفحة.
+- `ReminderScheduler.java` / `ReminderReceiver.java` / `Notifier.java` — الجدولة والتنبيهات.
+- `app/src/main/assets/www/` — ملفات PWA كما وصلت (index.html, manifest.webmanifest, sw.js, icon.svg) + `ana-bridge.js`.

@@ -93,15 +93,16 @@ input[type=checkbox]{accent-color:var(--deep);width:18px;height:18px}
 </section>
 
 <section id="reminders" class="screen">
-  <h1>تذكيرات بلطف</h1><p class="sub">اختار مواعيد تناسب يومك. الإشعارات التجريبية تعمل أثناء فتح التطبيق.</p>
+  <h1>تذكيرات بلطف</h1><p class="sub">اختار مواعيد تناسب يومك. التذكيرات هتوصلك حتى لو التطبيق مقفول.</p>
   <div class="card">
     <label>رسالة بداية اليوم</label><input type="time" id="morningTime" value="08:00">
     <label>فاصل بعد الشغل</label><input type="time" id="afterWorkTime" value="18:00">
     <label>رسالة قبل النوم</label><input type="time" id="nightTime" value="22:00">
+    <label>تذكير العادات (سيبه فاضي لو مش عايزه)</label><input type="time" id="habitTime">
     <div class="small-actions"><button class="btn" onclick="saveReminders()">حفظ المواعيد</button><button class="btn secondary" onclick="enableNotifications()">تفعيل الإشعارات</button></div>
     <p class="sub" id="notifyStatus" style="margin-top:10px">لم يتم تفعيل الإشعارات بعد.</p>
   </div>
-  <div class="message"><b>معلومة مهمة:</b> النسخة الحالية نموذج أولي يعمل على جهازك ويحفظ بياناته محليًا. التذكير أثناء إغلاق التطبيق بالكامل يحتاج لاحقًا إعداد إشعارات خلفية موثوقة وخدمة إرسال.</div>
+  <div class="message"><b>معلومة مهمة:</b> بياناتك محفوظة على جهازك بس، ومفيش حساب ولا إنترنت. التذكيرات بتتجدول جوه الموبايل، فلو الموبايل في وضع توفير طاقة قوي أو التطبيق مقفول بالإجبار ممكن تتأخر شوية.</div>
 </section>
 
 <section id="review" class="screen">

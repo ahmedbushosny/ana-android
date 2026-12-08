@@ -36,28 +36,69 @@ jobs:
           unzip -q /tmp/gradle.zip -d "$HOME/gradle"
           echo "$HOME/gradle/gradle-8.9/bin" >> "$GITHUB_PATH"
 
-      - name: Build debug APK
-        run: gradle --no-daemon --stacktrace assembleDebug
+      - name: Restore signing keystore
+        env:
+          ANA_KEYSTORE_B64: ${{ secrets.ANA_KEYSTORE_B64 }}
+        run: |
+          if [ -n "${ANA_KEYSTORE_B64:-}" ]; then
+            printf '%s' "$ANA_KEYSTORE_B64" | base64 -d > "$GITHUB_WORKSPACE/ana-release.jks"
+            echo "ANA_KEYSTORE_PATH=$GITHUB_WORKSPACE/ana-release.jks" >> "$GITHUB_ENV"
+            echo "keystore restored: $(wc -c < "$GITHUB_WORKSPACE/ana-release.jks") bytes"
+          else
+            echo "no ANA_KEYSTORE_B64 secret: this build will be debug-signed"
+          fi
+
+      - name: Build APK
+        env:
+          ANA_KEYSTORE_B64: ${{ secrets.ANA_KEYSTORE_B64 }}
+          ANA_KEYSTORE_PASSWORD: ${{ secrets.ANA_KEYSTORE_PASSWORD }}
+          ANA_KEY_ALIAS: ${{ secrets.ANA_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          if [ -n "${ANA_KEYSTORE_B64:-}" ]; then
+            TASK=assembleRelease
+            OUT=app/build/outputs/apk/release/app-release.apk
+          else
+            TASK=assembleDebug
+            OUT=app/build/outputs/apk/debug/app-debug.apk
+          fi
+          gradle --no-daemon --stacktrace "$TASK"
+          echo "APK_PATH=$OUT" >> "$GITHUB_ENV"
+          ls -l "$OUT"
+
+      - name: Inspect APK
+        run: |
+          set -euo pipefail
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          echo "== badging ==" > build-info.txt
+          "$BT/aapt2" dump badging "$APK_PATH" | grep -E "^package:|^sdkVersion|^targetSdkVersion|^application-label" >> build-info.txt || true
+          echo "== permissions ==" >> build-info.txt
+          "$BT/aapt2" dump permissions "$APK_PATH" >> build-info.txt || true
+          echo "== signer ==" >> build-info.txt
+          "$BT/apksigner" verify --print-certs "$APK_PATH" > certs.txt 2>&1 || true
+          grep -iE "Signer #1 certificate (DN|SHA-256)" certs.txt >> build-info.txt || true
+          echo "== apk ==" >> build-info.txt
+          sha256sum "$APK_PATH" >> build-info.txt
+          cat build-info.txt
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ana-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: ana-apk
+          path: ${{ env.APK_PATH }}
 
-      - name: Publish release with the APK
+      - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          VERSION="1.0"
+          VERSION="1.1"
           TAG="v${VERSION}"
-          ASSET="ANA-${VERSION}-debug.apk"
-          cp app/build/outputs/apk/debug/app-debug.apk "$ASSET"
+          ASSET="ANA-${VERSION}.apk"
+          cp "$APK_PATH" "$ASSET"
+          NOTES="$(cat build-info.txt)"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$ASSET" --clobber
           else
-            gh release create "$TAG" "$ASSET" \
-              --title "ANA ${VERSION} (debug)" \
-              --notes "نسخة تجريبية موقّعة بمفتاح debug. التثبيت يحتاج السماح بتثبيت التطبيقات من مصادر غير معروفة، والتذكيرات تعمل فقط أثناء فتح التطبيق."
+            gh release create "$TAG" "$ASSET" --title "ANA ${VERSION}" --notes "$NOTES"
           fi
